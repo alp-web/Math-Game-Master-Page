@@ -75,9 +75,10 @@
       color: #00796b;
     }
 
-    #game-box, #end-box {
-      display: none;
-    }
+    #game-box, #end-box { display: none; }
+    .audio-controls { margin: 12px 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .audio-controls button { font-size: .9em; padding: 9px 13px; }
+    .audio-note { font-size: .85em; color: #456; margin: 6px 0; }
   </style>
 </head>
 <body>
@@ -95,11 +96,21 @@
       <option value="per">Timer per Question (60s)</option>
       <option value="total">Timer for Full Game (150s)</option>
     </select>
+    <div class="audio-controls">
+      <label><input id="readAloudToggle" type="checkbox" checked style="width:auto;font-size:1em;"> Read questions aloud</label>
+      <label><input id="musicToggle" type="checkbox" checked style="width:auto;font-size:1em;"> Background music</label>
+    </div>
+    <p class="audio-note">Audio starts when you press Start Game. You can change these settings during play.</p>
     <button onclick="startGame()">Start Game</button>
   </div>
 
   <div id="game-box" class="box">
     <div id="question"></div>
+    <div class="audio-controls">
+      <button id="readQuestionBtn" onclick="speakCurrentQuestion()">🔊 Read Question</button>
+      <button id="musicControlBtn" onclick="toggleMusic()">🎵 Music: On</button>
+      <button id="voiceControlBtn" onclick="toggleReadAloud()">🗣️ Voice: On</button>
+    </div>
     <input type="number" id="answer" placeholder="Your answer" />
     <div id="timer">Time left: <span id="time">60</span>s</div>
     <div>
@@ -128,6 +139,88 @@
     let questions = [], currentIndex = 0, questionTimer, totalTimer, timerMode = 'per';
     let timePerQuestion = 60, totalGameTime = 150, gameTimeLeft = 150;
     let startTime, gameSubmitted = false;
+    let musicContext = null, musicTimer = null, musicEnabled = true, readAloudEnabled = true;
+    let musicStep = 0;
+    const musicNotes = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+
+    function questionSpeechText(q) {
+      const words = { '+': 'plus', '-': 'minus', '*': 'times', '/': 'divided by' };
+      return `${numberToWords(q.n1)} ${words[q.op]} ${numberToWords(q.n2)}`;
+    }
+
+    function numberToWords(value) {
+      const small = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+      const tens = ['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+      if (value < 20) return small[value];
+      if (value < 100) return tens[Math.floor(value / 10)] + (value % 10 ? '-' + small[value % 10] : '');
+      if (value < 1000) return small[Math.floor(value / 100)] + ' hundred' + (value % 100 ? ' ' + numberToWords(value % 100) : '');
+      return String(value);
+    }
+
+    function speakCurrentQuestion() {
+      if (!('speechSynthesis' in window) || !questions[currentIndex]) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(questionSpeechText(questions[currentIndex]));
+      utterance.lang = 'en-US';
+      utterance.rate = 0.88;
+      utterance.pitch = 1.0;
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+      if (preferred) utterance.voice = preferred;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function toggleReadAloud() {
+      readAloudEnabled = !readAloudEnabled;
+      document.getElementById('voiceControlBtn').innerText = readAloudEnabled ? '🗣️ Voice: On' : '🗣️ Voice: Off';
+      if (!readAloudEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function playMusicNote() {
+      if (!musicEnabled || !musicContext) return;
+      const oscillator = musicContext.createOscillator();
+      const gain = musicContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = musicNotes[musicStep % musicNotes.length];
+      gain.gain.setValueAtTime(0.0001, musicContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.025, musicContext.currentTime + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, musicContext.currentTime + 1.15);
+      oscillator.connect(gain);
+      gain.connect(musicContext.destination);
+      oscillator.start();
+      oscillator.stop(musicContext.currentTime + 1.2);
+      musicStep++;
+    }
+
+    function startMusic() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!musicContext) musicContext = new AudioCtx();
+      musicContext.resume();
+      musicEnabled = true;
+      document.getElementById('musicControlBtn').innerText = '🎵 Music: On';
+      clearInterval(musicTimer);
+      playMusicNote();
+      musicTimer = setInterval(playMusicNote, 850);
+    }
+
+    function stopMusic() {
+      musicEnabled = false;
+      clearInterval(musicTimer);
+      if (musicContext) musicContext.suspend();
+      const button = document.getElementById('musicControlBtn');
+      if (button) button.innerText = '🎵 Music: Off';
+    }
+
+    function toggleMusic() {
+      if (musicEnabled) stopMusic();
+      else startMusic();
+    }
+
+    function stopAudio() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopMusic();
+    }
 
     const correctSound = document.getElementById('correctSound');
     const wrongSound = document.getElementById('wrongSound');
@@ -167,6 +260,11 @@
       clearInterval(totalTimer);
       gameSubmitted = false;
       gameTimeLeft = totalGameTime;
+      readAloudEnabled = document.getElementById('readAloudToggle').checked;
+      if (document.getElementById('musicToggle').checked) startMusic();
+      else stopMusic();
+      document.getElementById('voiceControlBtn').innerText = readAloudEnabled ? '🗣️ Voice: On' : '🗣️ Voice: Off';
+      document.getElementById('musicControlBtn').innerText = musicEnabled ? '🎵 Music: On' : '🎵 Music: Off';
   // rest of your code...
       correctSound.play().then(() => correctSound.pause()).catch(() => {});
       wrongSound.play().then(() => wrongSound.pause()).catch(() => {});
@@ -216,6 +314,7 @@
       document.getElementById('submitBtn').style.display = timerMode === 'total' ? 'inline-block' : 'none';
 
       if (timerMode === 'per' && currentIndex < 10) startPerTimer();
+      if (readAloudEnabled) speakCurrentQuestion();
     }
 
     function startPerTimer() {
@@ -266,6 +365,7 @@
       questions[currentIndex].user = document.getElementById('answer').value.trim();
       if (gameSubmitted) return;
       gameSubmitted = true;
+      stopAudio();
       questions[currentIndex].user = document.getElementById('answer').value.trim();
       clearInterval(questionTimer);
       clearInterval(totalTimer);
@@ -305,6 +405,7 @@
     }
 
     function endGame() {
+      stopAudio();
       clearInterval(questionTimer);
       clearInterval(totalTimer);
       if (confirm('End game and lose progress?')) location.reload();

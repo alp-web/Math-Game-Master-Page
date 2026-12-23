@@ -125,9 +125,9 @@
   <audio id="wrongSound" src="https://actions.google.com/sounds/v1/cartoon/boing.ogg"></audio>
 
   <script>
-    let questions = [], currentIndex = 0, timer, timerMode = 'per';
+    let questions = [], currentIndex = 0, questionTimer, totalTimer, timerMode = 'per';
     let timePerQuestion = 60, totalGameTime = 150, gameTimeLeft = 150;
-    let startTime;
+    let startTime, gameSubmitted = false;
 
     const correctSound = document.getElementById('correctSound');
     const wrongSound = document.getElementById('wrongSound');
@@ -163,7 +163,10 @@
     }
 
     function startGame() {
-      clearInterval(timer); // Clear any running timer first
+      clearInterval(questionTimer);
+      clearInterval(totalTimer);
+      gameSubmitted = false;
+      gameTimeLeft = totalGameTime;
   // rest of your code...
       correctSound.play().then(() => correctSound.pause()).catch(() => {});
       wrongSound.play().then(() => wrongSound.pause()).catch(() => {});
@@ -210,7 +213,7 @@
 
       document.getElementById('prevBtn').style.display = timerMode === 'total' && currentIndex > 0 ? 'inline-block' : 'none';
       document.getElementById('nextBtn').style.display = currentIndex < 9 ? 'inline-block' : 'none';
-      document.getElementById('submitBtn').style.display = timerMode === 'total' && currentIndex === 9 ? 'inline-block' : 'none';
+      document.getElementById('submitBtn').style.display = timerMode === 'total' ? 'inline-block' : 'none';
 
       if (timerMode === 'per' && currentIndex < 10) startPerTimer();
     }
@@ -218,11 +221,11 @@
     function startPerTimer() {
       let t = timePerQuestion;
       document.getElementById('time').innerText = t;
-      timer = setInterval(() => {
+      questionTimer = setInterval(() => {
         t--;
         document.getElementById('time').innerText = t;
         if (t <= 0) {
-          clearInterval(timer);
+          clearInterval(questionTimer);
           if (currentIndex < 9) {
             nextQuestion();
           } else {
@@ -233,16 +236,17 @@
     }
 
     function startTotalTimer() {
-  let elapsedSeconds = 0;
   const timeElem = document.getElementById('time');
-  timeElem.innerText = '0:00';  // initialize display
-
-  timer = setInterval(() => {
-    elapsedSeconds++;
-    const minutes = Math.floor(elapsedSeconds / 60);
-    const seconds = elapsedSeconds % 60;
-    const formattedSeconds = seconds < 10 ? '0' + seconds : seconds;
-    document.getElementById('time').innerText = `${minutes}:${formattedSeconds}`;
+  timeElem.innerText = '2:30';
+  totalTimer = setInterval(() => {
+    gameTimeLeft--;
+    const minutes = Math.floor(gameTimeLeft / 60);
+    const seconds = gameTimeLeft % 60;
+    timeElem.innerText = `${minutes}:${String(seconds).padStart(2, '0')}`;
+    if (gameTimeLeft <= 0) {
+      clearInterval(totalTimer);
+      submitGame();
+    }
   }, 1000);
 }
 
@@ -260,7 +264,11 @@
 
     function submitGame() {
       questions[currentIndex].user = document.getElementById('answer').value.trim();
-      clearInterval(timer);
+      if (gameSubmitted) return;
+      gameSubmitted = true;
+      questions[currentIndex].user = document.getElementById('answer').value.trim();
+      clearInterval(questionTimer);
+      clearInterval(totalTimer);
       let score = 0;
       const name = document.getElementById('playerName').value;
       const level = document.getElementById('difficulty').value;
@@ -297,7 +305,8 @@
     }
 
     function endGame() {
-      clearInterval(timer);
+      clearInterval(questionTimer);
+      clearInterval(totalTimer);
       if (confirm('End game and lose progress?')) location.reload();
     }
 

@@ -303,7 +303,9 @@
     }
 
     function showQuestion() {
-      clearInterval(timer);
+      // Always stop the previous question's countdown before showing a new question.
+      clearInterval(questionTimer);
+      questionTimer = null;
       const q = questions[currentIndex];
       document.getElementById('question').innerText = `Q${currentIndex + 1}: ${q.n1} ${q.op} ${q.n2} = ?`;
       document.getElementById('answer').value = q.user || '';
@@ -318,20 +320,29 @@
     }
 
     function startPerTimer() {
-      let t = timePerQuestion;
-      document.getElementById('time').innerText = t;
-      questionTimer = setInterval(() => {
-        t--;
-        document.getElementById('time').innerText = t;
-        if (t <= 0) {
+      // Use an absolute deadline so browser delays cannot accumulate or create
+      // multiple competing countdowns when the player changes questions.
+      clearInterval(questionTimer);
+      const deadline = Date.now() + timePerQuestion * 1000;
+      const timeElem = document.getElementById('time');
+
+      const updateCountdown = () => {
+        const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        timeElem.innerText = remaining;
+
+        if (remaining <= 0) {
           clearInterval(questionTimer);
-          if (currentIndex < 9) {
+          questionTimer = null;
+          if (currentIndex < questions.length - 1) {
             nextQuestion();
           } else {
             submitGame();
           }
         }
-      }, 1000);
+      };
+
+      updateCountdown();
+      questionTimer = setInterval(updateCountdown, 250);
     }
 
     function startTotalTimer() {

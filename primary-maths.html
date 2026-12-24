@@ -19,7 +19,7 @@ button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:not-allowe
 <label>Spoken questions <select id="voiceLang"><option value="en">English</option><option value="am">Amharic (አማርኛ)</option><option value="off">Off</option></select></label><br>
 <label><input id="speakAuto" type="checkbox" checked> Read each question aloud</label><p class="small" id="voiceStatus">Your browser's installed voices determine which languages are available.</p>
 <button onclick="startGame()">Start challenge 🚀</button></div>
-<div id="playArea" class="hidden"><div class="stats"><span class="tag" id="progress">Question 1 / 10</span><span class="tag" id="timer">60 s</span><span class="tag" id="score">Score: 0</span></div>
+<div id="playArea" class="hidden"><div class="stats"><span class="tag" id="progress">Question 1 / 10</span><span class="tag" id="timer">30 s</span><span class="tag" id="score">Score: 0</span></div>
 <div id="question"></div><input id="answer" autocomplete="off" inputmode="decimal" placeholder="Your answer"><div><button onclick="readQuestion()">🔊 Read</button><button onclick="submitAnswer()">Submit answer</button></div><div id="feedback"></div></div>
 <div id="result" class="hidden"><h2>🏆 Challenge complete!</h2><h2 id="finalScore"></h2><p id="finalTime"></p><p id="message"></p><ol class="review" id="review"></ol><button onclick="location.reload()">Play again</button><a href="index.html"><button>Choose another game</button></a></div>
 </div>

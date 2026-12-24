@@ -41,14 +41,14 @@ function makeQuestion(){
  case 'division': b=rnd(2,year<=2?5:12);answer=rnd(2,year<=2?5:12);a=b*answer;q=a+' ÷ '+b;break;
  case 'fractions': {const d=rnd(2,year<=2?4:year<=4?8:12),n=rnd(1,d-1);answer=fraction(n,d);q='Simplify '+(n*2)+'/'+(d*2);answer=fraction(n*2,d*2);break;}
  case 'decimals': a=rnd(1,year<=4?99:999)/10;b=rnd(1,year<=4?99:999)/10;answer=Number((a+b).toFixed(1));q=a.toFixed(1)+' + '+b.toFixed(1);break;
- case 'geometry': {const shapes=[['triangle',3],['square',4],['pentagon',5],['hexagon',6],['octagon',8]];const s=shapes[rnd(0,year<=2?1:shapes.length-1)];q='How many sides does a '+s[0]+' have?';answer=s[1];break;}
+ case 'geometry': {const shapes=[['triangle',3],['square',4],['rectangle',4],['pentagon',5],['hexagon',6],['heptagon',7],['octagon',8],['nonagon',9],['decagon',10],['dodecagon',12]];const s=shapes[rnd(0,shapes.length-1)];q='How many sides does a '+s[0]+' have?';answer=s[1];break;}
  case 'measurement': {const n=rnd(1,year<=2?10:100);if(year<=2){q='How many minutes are in '+n+' hours?';answer=n*60;}else if(year<=4){q='How many centimetres are in '+n+' metres?';answer=n*100;}else{q='How many grams are in '+n+' kilograms?';answer=n*1000;}break;}
  case 'percentages': {const p=[10,20,25,50,75][rnd(0,4)],n=rnd(1,year<=4?20:100)*4;q='What is '+p+'% of '+n+'?';answer=n*p/100;break;}
  default: {a=rnd(1,max);q='What is the value of the '+(year<=2?'ones':'tens')+' digit in '+(year<=2?a:rnd(10,max)*10+a%10)+'?';const num=Number(q.match(/in (\d+)/)[1]);answer=year<=2?num%10:Math.floor(num/10)%10;break;}
  }
  return {q:String(q),answer:String(answer)};
 }
-function makeSet(){qs=Array.from({length:10},makeQuestion)}
+function makeSet(){const seen=new Set();qs=[];let attempts=0;while(qs.length<10&&attempts<2000){attempts++;const candidate=makeQuestion();if(!seen.has(candidate.q)){seen.add(candidate.q);qs.push(candidate);}}if(qs.length<10){throw new Error('Could not generate 10 different questions. Please start a new challenge.');}}
 function startGame(){if(!$('player').value.trim()){alert('Please enter your name.');return;}makeSet();index=0;score=0;finished=false;startAt=Date.now();$('setup').classList.add('hidden');$('playArea').classList.remove('hidden');showQuestion();}
 function showQuestion(){if(finished)return;clearInterval(interval);$('progress').textContent='Question '+(index+1)+' / 10';$('score').textContent='Score: '+score;$('question').textContent=qs[index].q+' = ?';$('answer').value='';$('feedback').textContent='';deadline=Date.now()+30000;tick();interval=setInterval(tick,250);if($('speakAuto').checked)readQuestion();}
 function tick(){const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));$('timer').textContent=left+' s';if(left===0){clearInterval(interval);recordAnswer('');}}

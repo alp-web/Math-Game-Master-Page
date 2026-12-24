@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Primary Maths Practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;font-family:"Trebuchet MS","Segoe UI",sans-serif;background:#eaf7ff url("school-bg.svg") center/cover fixed;color:#18364d;text-align:center}
+.panel{max-width:720px;margin:18px auto;background:rgba(255,255,255,.96);padding:24px;border-radius:24px;box-shadow:0 10px 30px #31536b25}
+h1{color:#176b9b;margin:8px}.tag{display:inline-block;background:#e4f5ec;border-radius:20px;padding:7px 13px;margin:4px;font-weight:700}
+select,input{font:inherit;padding:12px;border:2px solid #c5dfed;border-radius:12px;margin:6px;max-width:100%}
+button{font:inherit;font-weight:700;border:0;border-radius:13px;padding:12px 18px;margin:7px;background:linear-gradient(120deg,#40b6d9,#388bd0);color:white;cursor:pointer}
+button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:not-allowed}
+#question{font-size:clamp(1.7rem,5vw,2.7rem);font-weight:800;margin:26px 0;color:#204d70}
+#answer{font-size:1.6rem;width:190px;text-align:center}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px}
+#feedback{min-height:28px;font-weight:700;margin:12px}
+.small{color:#597287;font-size:.92rem}.hidden{display:none}
+.review{text-align:left;line-height:1.8}.review li{margin-bottom:4px}
+</style></head><body>
+<div class="panel"><a href="index.html" style="float:left;color:#176b9b">← Games</a><h1 id="title">Maths Practice</h1><div><span class="tag" id="yearTag"></span><span class="tag" id="topicTag"></span></div>
+<div id="setup"><p>Ready for your maths challenge?</p><label>Player name <input id="player" placeholder="Your name"></label><br>
+<label>Spoken questions <select id="voiceLang"><option value="en">English</option><option value="am">Amharic (አማርኛ)</option><option value="off">Off</option></select></label><br>
+<label><input id="speakAuto" type="checkbox" checked> Read each question aloud</label><p class="small" id="voiceStatus">Your browser's installed voices determine which languages are available.</p>
+<button onclick="startGame()">Start challenge 🚀</button></div>
+<div id="playArea" class="hidden"><div class="stats"><span class="tag" id="progress">Question 1 / 10</span><span class="tag" id="timer">60 s</span><span class="tag" id="score">Score: 0</span></div>
+<div id="question"></div><input id="answer" autocomplete="off" inputmode="decimal" placeholder="Your answer"><div><button onclick="readQuestion()">🔊 Read</button><button onclick="submitAnswer()">Submit answer</button></div><div id="feedback"></div></div>
+<div id="result" class="hidden"><h2>🏆 Challenge complete!</h2><h2 id="finalScore"></h2><p id="finalTime"></p><p id="message"></p><ol class="review" id="review"></ol><button onclick="location.reload()">Play again</button><a href="index.html"><button>Choose another game</button></a></div>
+</div>
+<script>
+const params=new URLSearchParams(location.search),topic=params.get('topic')||'number',year=Math.min(6,Math.max(1,Number(params.get('year')||1)));
+const labels={number:'Number Skills',addition:'Addition',subtraction:'Subtraction',multiplication:'Multiplication Tables',division:'Division',fractions:'Fractions',decimals:'Decimals',geometry:'Shape & Geometry',measurement:'Measurement',percentages:'Percentages'};
+document.getElementById('title').textContent=labels[topic]||'Maths Practice';document.getElementById('yearTag').textContent='Year '+year;document.getElementById('topicTag').textContent=labels[topic]||topic;
+let qs=[],index=0,score=0,interval=null,deadline=0,startAt=0,finished=false;
+const $=id=>document.getElementById(id);
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function gcd(a,b){return b?gcd(b,a%b):a}
+function fraction(n,d){const g=gcd(Math.abs(n),d);return (n/g)+'/'+(d/g)}
+function makeQuestion(){
+ const max=year<=2?20:year<=4?100:1000;let a,b,answer,q,unit;
+ switch(topic){
+ case 'addition': a=rnd(1,max);b=rnd(1,max);answer=a+b;q=a+' + '+b;break;
+ case 'subtraction': a=rnd(1,max);b=rnd(1,a);answer=a-b;q=a+' − '+b;break;
+ case 'multiplication': a=rnd(2,year<=2?5:year<=4?12:20);b=rnd(2,year<=2?5:12);answer=a*b;q=a+' × '+b;break;
+ case 'division': b=rnd(2,year<=2?5:12);answer=rnd(2,year<=2?5:12);a=b*answer;q=a+' ÷ '+b;break;
+ case 'fractions': {const d=rnd(2,year<=2?4:year<=4?8:12),n=rnd(1,d-1);answer=fraction(n,d);q='Simplify '+(n*2)+'/'+(d*2);answer=fraction(n*2,d*2);break;}
+ case 'decimals': a=rnd(1,year<=4?99:999)/10;b=rnd(1,year<=4?99:999)/10;answer=Number((a+b).toFixed(1));q=a.toFixed(1)+' + '+b.toFixed(1);break;
+ case 'geometry': {const shapes=[['triangle',3],['square',4],['pentagon',5],['hexagon',6],['octagon',8]];const s=shapes[rnd(0,year<=2?1:shapes.length-1)];q='How many sides does a '+s[0]+' have?';answer=s[1];break;}
+ case 'measurement': {const n=rnd(1,year<=2?10:100);if(year<=2){q='How many minutes are in '+n+' hours?';answer=n*60;}else if(year<=4){q='How many centimetres are in '+n+' metres?';answer=n*100;}else{q='How many grams are in '+n+' kilograms?';answer=n*1000;}break;}
+ case 'percentages': {const p=[10,20,25,50,75][rnd(0,4)],n=rnd(1,year<=4?20:100)*4;q='What is '+p+'% of '+n+'?';answer=n*p/100;break;}
+ default: {a=rnd(1,max);q='What is the value of the '+(year<=2?'ones':'tens')+' digit in '+(year<=2?a:rnd(10,max)*10+a%10)+'?';const num=Number(q.match(/in (\d+)/)[1]);answer=year<=2?num%10:Math.floor(num/10)%10;break;}
+ }
+ return {q:String(q),answer:String(answer)};
+}
+function makeSet(){qs=Array.from({length:10},makeQuestion)}
+function startGame(){if(!$('player').value.trim()){alert('Please enter your name.');return;}makeSet();index=0;score=0;finished=false;startAt=Date.now();$('setup').classList.add('hidden');$('playArea').classList.remove('hidden');showQuestion();}
+function showQuestion(){if(finished)return;clearInterval(interval);$('progress').textContent='Question '+(index+1)+' / 10';$('score').textContent='Score: '+score;$('question').textContent=qs[index].q+' = ?';$('answer').value='';$('feedback').textContent='';deadline=Date.now()+30000;tick();interval=setInterval(tick,250);if($('speakAuto').checked)readQuestion();}
+function tick(){const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));$('timer').textContent=left+' s';if(left===0){clearInterval(interval);recordAnswer('');}}
+function submitAnswer(){recordAnswer($('answer').value.trim())}
+function recordAnswer(value){if(finished)return;clearInterval(interval);const item=qs[index];item.user=value;item.correct=Number(value)===Number(item.answer);if(item.correct)score++;$('feedback').textContent=item.correct?'✅ Correct!':'Not quite — the answer is '+item.answer+'.';$('score').textContent='Score: '+score;index++;if(index<qs.length)setTimeout(showQuestion,850);else setTimeout(finish,850);}
+function finish(){if(finished)return;finished=true;clearInterval(interval);$('playArea').classList.add('hidden');$('result').classList.remove('hidden');const elapsed=Math.round((Date.now()-startAt)/1000);$('finalScore').textContent='Score: '+score+' / 10';$('finalTime').textContent='Time: '+Math.floor(elapsed/60)+' min '+(elapsed%60)+' sec';$('message').textContent=score===10?'Fantastic work! 🌟':score>=7?'Great effort! Keep going! 🎉':'Good practice! Try again and beat your score! 💪';$('review').innerHTML=qs.map((q,i)=>'<li><strong>'+escapeHtml(q.q)+'</strong> — Your answer: '+escapeHtml(q.user||'Timed out')+'; correct: '+escapeHtml(q.answer)+(q.correct?' ✅':' ❌')+'</li>').join('');}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function amharicNumber(n){const ones=['ዜሮ','አንድ','ሁለት','ሶስት','አራት','አምስት','ስድስት','ሰባት','ስምንት','ዘጠኝ'];const teens=['አስር','አስራ አንድ','አስራ ሁለት','አስራ ሶስት','አስራ አራት','አስራ አምስት','አስራ ስድስት','አስራ ሰባት','አስራ ስምንት','አስራ ዘጠኝ'];const tens=['','','ሃያ','ሰላሳ','አርባ','ሃምሳ','ስልሳ','ሰባ','ሰማንያ','ዘጠና'];if(n<10)return ones[n];if(n<20)return teens[n-10];if(n<100)return tens[Math.floor(n/10)]+(n%10?' '+ones[n%10]:'');if(n===100)return 'አንድ መቶ';return String(n);}
+function spokenQuestion(){const q=qs[index].q;const lang=$('voiceLang').value;if(lang==='am'){return q.replace(/\d+/g,m=>amharicNumber(Number(m))).replace(/\+/g,' መደመር ').replace(/[−-]/g,' ሲቀነስ ').replace(/×/g,' ማባዛት ').replace(/÷/g,' ማካፈል ').replace(/%/g,' በመቶ ').replace(/\?/g,' ?');}return q.replace(/\+/g,' plus ').replace(/[−-]/g,' minus ').replace(/×/g,' times ').replace(/÷/g,' divided by ');}
+function readQuestion(){if(!('speechSynthesis'in window)){ $('voiceStatus').textContent='Speech is not supported in this browser.';return;}const lang=$('voiceLang').value;if(lang==='off')return;const voices=speechSynthesis.getVoices();const voice=voices.find(v=>lang==='am'?v.lang.toLowerCase().startsWith('am'):v.lang.toLowerCase().startsWith('en'));if(lang==='am'&&!voice){$('voiceStatus').textContent='No Amharic voice is installed on this device/browser. Install an Amharic text-to-speech voice in your device settings, then reload.';return;}const u=new SpeechSynthesisUtterance(spokenQuestion());u.lang=lang==='am'?'am-ET':'en-US';u.rate=.86;if(voice)u.voice=voice;speechSynthesis.cancel();speechSynthesis.speak(u);}
+$('voiceLang').addEventListener('change',()=>{const lang=$('voiceLang').value;const voices=speechSynthesis.getVoices();$('voiceStatus').textContent=lang==='am'&&!voices.some(v=>v.lang.toLowerCase().startsWith('am'))?'Amharic voice not found on this device. English remains available.':'Voice selection updated.';});
+if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=()=>{$('voiceStatus').textContent='Available voices loaded. Select a language and use Read to test.';};
+</script></body></html>

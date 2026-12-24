@@ -100,6 +100,12 @@
       <label><input id="readAloudToggle" type="checkbox" checked style="width:auto;font-size:1em;"> Read questions aloud</label>
       <label><input id="musicToggle" type="checkbox" checked style="width:auto;font-size:1em;"> Background music</label>
     </div>
+    <label for="voiceLanguage">Spoken language / የድምፅ ቋንቋ</label>
+    <select id="voiceLanguage" style="font-size:1em;">
+      <option value="en">English</option>
+      <option value="am">Amharic (አማርኛ)</option>
+    </select>
+    <p class="audio-note" id="voiceAvailability">Amharic speech requires an Amharic voice installed on the device.</p>
     <p class="audio-note">Audio starts when you press Start Game. You can change these settings during play.</p>
     <button onclick="startGame()">Start Game</button>
   </div>
@@ -157,16 +163,47 @@
       return String(value);
     }
 
+    function amharicNumber(value) {
+      const ones = ['ዜሮ','አንድ','ሁለት','ሶስት','አራት','አምስት','ስድስት','ሰባት','ስምንት','ዘጠኝ'];
+      const teens = ['አስር','አስራ አንድ','አስራ ሁለት','አስራ ሶስት','አስራ አራት','አስራ አምስት','አስራ ስድስት','አስራ ሰባት','አስራ ስምንት','አስራ ዘጠኝ'];
+      const tens = ['','','ሃያ','ሰላሳ','አርባ','ሃምሳ','ስልሳ','ሰባ','ሰማንያ','ዘጠና'];
+      if (value < 10) return ones[value];
+      if (value < 20) return teens[value - 10];
+      if (value < 100) return tens[Math.floor(value / 10)] + (value % 10 ? ' ' + ones[value % 10] : '');
+      if (value === 100) return 'አንድ መቶ';
+      return String(value);
+    }
+
     function speakCurrentQuestion() {
       if (!('speechSynthesis' in window) || !questions[currentIndex]) return;
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(questionSpeechText(questions[currentIndex]));
-      utterance.lang = 'en-US';
+      const language = document.getElementById('voiceLanguage').value;
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => language === 'am'
+        ? v.lang.toLowerCase().startsWith('am')
+        : v.lang.toLowerCase() === 'en-us') ||
+        voices.find(v => language === 'am'
+          ? v.lang.toLowerCase().startsWith('am')
+          : v.lang.toLowerCase().startsWith('en'));
+
+      if (language === 'am' && !preferred) {
+        document.getElementById('voiceAvailability').innerText =
+          'No Amharic voice is installed on this device/browser. Install an Amharic text-to-speech voice in device settings, then reload.';
+        return;
+      }
+
+      const q = questions[currentIndex];
+      const words = language === 'am'
+        ? { '+': 'መደመር', '-': 'ሲቀነስ', '*': 'ማባዛት', '/': 'ማካፈል' }
+        : { '+': 'plus', '-': 'minus', '*': 'times', '/': 'divided by' };
+      const numberWords = language === 'am' ? amharicNumber : numberToWords;
+      const utterance = new SpeechSynthesisUtterance(
+        numberWords(q.n1) + ' ' + words[q.op] + ' ' + numberWords(q.n2)
+      );
+      utterance.lang = language === 'am' ? 'am-ET' : 'en-US';
       utterance.rate = 0.88;
       utterance.pitch = 1.0;
-      const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
       if (preferred) utterance.voice = preferred;
+      window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }
 

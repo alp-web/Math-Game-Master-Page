@@ -42,7 +42,7 @@ function makeQuestion(){
  case 'fractions': {const d=rnd(2,year<=2?4:year<=4?8:12),n=rnd(1,d-1);answer=fraction(n,d);q='Simplify '+(n*2)+'/'+(d*2);answer=fraction(n*2,d*2);break;}
  case 'decimals': a=rnd(1,year<=4?99:999)/10;b=rnd(1,year<=4?99:999)/10;answer=Number((a+b).toFixed(1));q=a.toFixed(1)+' + '+b.toFixed(1);break;
  case 'geometry': {const shapes=[['triangle',3],['square',4],['rectangle',4],['pentagon',5],['hexagon',6],['heptagon',7],['octagon',8],['nonagon',9],['decagon',10],['dodecagon',12]];const s=shapes[rnd(0,shapes.length-1)];q='How many sides does a '+s[0]+' have?';answer=s[1];break;}
- case 'measurement': {const n=rnd(1,year<=2?10:100);if(year<=2){q='How many minutes are in '+n+' hours?';answer=n*60;}else if(year<=4){q='How many centimetres are in '+n+' metres?';answer=n*100;}else{q='How many grams are in '+n+' kilograms?';answer=n*1000;}break;}
+ case 'measurement': {const n=rnd(1,year<=2?10:100);if(year<=2){q='How many minutes are in '+n+' hours?';answer=n*60;}else if(year<=4){q='How many centimetres are in '+n+' metres?';answer=n*100;}else{q='How many grams are in '+n+' kilograms?';answer=n*1000;}else{q='How many kilograms are in '+n+' grams?';answer=n/1000;}else{q='How many millimetres are in '+n+' metres?';answer=n*1000;}else{q='How many metres are in '+n+' kilometres?';answer=n*1000;}break;}
  case 'percentages': {const p=[10,20,25,50,75][rnd(0,4)],n=rnd(1,year<=4?20:100)*4;q='What is '+p+'% of '+n+'?';answer=n*p/100;break;}
  default: {a=rnd(1,max);q='What is the value of the '+(year<=2?'ones':'tens')+' digit in '+(year<=2?a:rnd(10,max)*10+a%10)+'?';const num=Number(q.match(/in (\d+)/)[1]);answer=year<=2?num%10:Math.floor(num/10)%10;break;}
  }

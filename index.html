@@ -11,6 +11,7 @@
 .wrap{max-width:1120px;margin:0 auto;padding:22px 18px 48px}
 .toolbar{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 24px}
 select{font:inherit;padding:12px 16px;border:2px solid #b7d8ea;border-radius:14px;background:white}
+[hidden]{display:none!important}
 .section-title{text-align:center;margin:22px 0 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .card{border:0;border-radius:22px;padding:22px;text-align:left;background:rgba(255,255,255,.94);box-shadow:0 8px 22px #31536b20;cursor:pointer;transition:transform .18s,box-shadow .18s;color:var(--ink);min-height:155px}
@@ -34,6 +35,7 @@ select{font:inherit;padding:12px 16px;border:2px solid #b7d8ea;border-radius:14p
 <button class="card" onclick="play('geometry')"><div class="emoji">📐</div><h3>Shape & Geometry</h3><p>Explore shapes, angles and properties.</p></button>
 <button class="card" onclick="play('measurement')"><div class="emoji">📏</div><h3>Measurement</h3><p>Practise length, mass, time and money.</p></button>
 <button class="card" onclick="play('percentages')"><div class="emoji">💯</div><h3>Percentages</h3><p>Find simple percentages and connect them to fractions.</p></button>
+<button class="card" id="yearSixWordProblems" onclick="play('word-problems')" hidden><div class="emoji">📚</div><h3>Word Problems</h3><p>Solve a mixed set of real-world maths challenges.</p></button>
 </div>
 <section class="classic"><h2>🎮 Classic Games</h2><p>Keep playing the original games while the new activities are being expanded.</p>
 <a href="smart-math.html">Smart Math Game</a><a href="fractions-challenge.html">Fractions Challenge</a><a href="Math-Challenge.html">Place Value / Math Challenge</a>
@@ -41,5 +43,9 @@ select{font:inherit;padding:12px 16px;border:2px solid #b7d8ea;border-radius:14p
 <p class="note">Each new practice game has 10 questions, 30 seconds per question and 1 point for each correct answer. Choose English or Amharic for spoken questions where your device supports the voice.</p>
 </main>
 <script>
-function play(topic){const year=document.getElementById('yearSelect').value;location.href='primary-maths.html?topic='+encodeURIComponent(topic)+'&year='+year;}
+const yearSelect=document.getElementById('yearSelect'),wordProblemsCard=document.getElementById('yearSixWordProblems');
+function updateYearSixTopics(){wordProblemsCard.hidden=yearSelect.value!=='6';}
+yearSelect.addEventListener('change',updateYearSixTopics);
+updateYearSixTopics();
+function play(topic){const year=yearSelect.value;location.href='primary-maths.html?topic='+encodeURIComponent(topic)+'&year='+year;}
 </script></body></html>

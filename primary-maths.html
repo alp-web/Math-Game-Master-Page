@@ -25,13 +25,34 @@ button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:not-allowe
 </div>
 <script>
 const params=new URLSearchParams(location.search),topic=params.get('topic')||'number',year=Math.min(6,Math.max(1,Number(params.get('year')||1)));
-const labels={number:'Number Skills',addition:'Addition',subtraction:'Subtraction',multiplication:'Multiplication Tables',division:'Division',fractions:'Fractions',decimals:'Decimals',geometry:'Shape & Geometry',measurement:'Measurement',percentages:'Percentages'};
+const labels={number:'Number Skills',addition:'Addition',subtraction:'Subtraction',multiplication:'Multiplication Tables',division:'Division',fractions:'Fractions',decimals:'Decimals',geometry:'Shape & Geometry',measurement:'Measurement',percentages:'Percentages','word-problems':'Word Problems'};
+if(topic==='word-problems'&&year!==6)location.replace('index.html');
 document.getElementById('title').textContent=labels[topic]||'Maths Practice';document.getElementById('yearTag').textContent='Year '+year;document.getElementById('topicTag').textContent=labels[topic]||topic;
 let qs=[],index=0,score=0,interval=null,deadline=0,startAt=0,finished=false;
 const $=id=>document.getElementById(id);
 function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 function gcd(a,b){return b?gcd(b,a%b):a}
 function fraction(n,d){const g=gcd(Math.abs(n),d);return (n/g)+'/'+(d/g)}
+function makeWordProblem(){
+ const builders=[
+  ()=>{const a=rnd(120,480),b=rnd(120,480);return {q:'A school library has '+a+' books and buys '+b+' more. How many books does it have now?',answer:a+b};},
+  ()=>{const a=rnd(650,1200),b=rnd(180,600);return {q:'A charity wants to raise £'+a+' and has raised £'+b+' so far. How much more does it need?',answer:a-b};},
+  ()=>{const a=rnd(18,48),b=rnd(12,36);return {q:'There are '+a+' boxes with '+b+' pencils in each box. How many pencils are there altogether?',answer:a*b};},
+  ()=>{const people=rnd(4,10),each=rnd(12,35),total=people*each;return {q:'A coach has '+total+' students. They are split equally into '+people+' teams. How many students are in each team?',answer:each};},
+  ()=>{const price=rnd(8,24),count=rnd(2,6),paid=200;return {q:'A family buys '+count+' tickets costing £'+price+' each and pays with £'+paid+'. How much change do they get?',answer:paid-price*count};},
+  ()=>{const packs=rnd(6,18),perPack=rnd(8,24),total=packs*perPack,used=rnd(10,Math.min(50,total-1));return {q:'A baker has '+total+' biscuits and sells '+used+' of them. How many biscuits are left?',answer:total-used};},
+  ()=>{const price=rnd(20,100)*4;return {q:'A coat costs £'+price+' and is reduced by 25%. What is the sale price?',answer:price*.75};},
+  ()=>{const total=rnd(8,30)*4,quarters=3;return {q:'A class has '+total+' pupils. Three quarters of them bring a packed lunch. How many pupils bring a packed lunch?',answer:total*quarters/4};},
+  ()=>{const length=rnd(12,35),width=rnd(8,24);return {q:'A rectangular garden is '+length+' metres long and '+width+' metres wide. What is its area in square metres?',answer:length*width};},
+  ()=>{const first=rnd(18,65),second=rnd(18,65),third=rnd(18,65),total=first+second+third;return {q:'A cyclist rides '+first+' km on Monday, '+second+' km on Tuesday and '+third+' km on Wednesday. How many kilometres does the cyclist ride altogether?',answer:total};},
+  ()=>{const bottles=rnd(6,20),perBottle=rnd(250,750),litres=bottles*perBottle/1000;return {q:'A shop has '+bottles+' bottles, each containing '+perBottle+' ml of juice. How many litres of juice is that altogether?',answer:litres};},
+  ()=>{const students=rnd(12,30),cost=rnd(5,18),total=students*cost,discount=rnd(1,Math.floor(total/5))*5;return {q:'A school trip costs £'+cost+' per student for '+students+' students. The school has a £'+discount+' discount. How much does it pay?',answer:total-discount};},
+  ()=>{const days=rnd(4,12),read=rnd(8,24),remaining=rnd(20,100),pages=days*read+remaining;return {q:'A book has '+pages+' pages. Sam reads '+read+' pages each day for '+days+' days. How many pages are left?',answer:remaining};},
+  ()=>{const flour=rnd(2,8),multiplier=rnd(3,9);return {q:'A recipe needs '+flour+' kg of flour for one batch. How many kilograms are needed to make '+multiplier+' batches?',answer:flour*multiplier};},
+  ()=>{const people=rnd(4,12),share=rnd(20,120),amount=share*people;return {q:'A prize of £'+amount+' is shared equally between '+people+' pupils. How much does each pupil get?',answer:share};}
+ ];
+ return builders[rnd(0,builders.length-1)]();
+}
 function makeQuestion(){
  const max=year<=2?20:year<=4?100:1000;let a,b,answer,q,unit;
  switch(topic){
@@ -44,6 +65,7 @@ function makeQuestion(){
  case 'geometry': {const shapes=[['triangle',3],['square',4],['rectangle',4],['pentagon',5],['hexagon',6],['heptagon',7],['octagon',8],['nonagon',9],['decagon',10],['dodecagon',12]];const s=shapes[rnd(0,shapes.length-1)];q='How many sides does a '+s[0]+' have?';answer=s[1];break;}
  case 'measurement': {const n=rnd(1,year<=2?10:100);if(year<=2){q='How many minutes are in '+n+' hours?';answer=n*60;}else if(year<=4){q='How many centimetres are in '+n+' metres?';answer=n*100;}else{const conversion=rnd(0,3);if(conversion===0){q='How many grams are in '+n+' kilograms?';answer=n*1000;}else if(conversion===1){q='How many kilograms are in '+(n*1000)+' grams?';answer=n;}else if(conversion===2){q='How many millimetres are in '+n+' metres?';answer=n*1000;}else{q='How many metres are in '+n+' kilometres?';answer=n*1000;}}break;}
  case 'percentages': {const p=[10,20,25,50,75][rnd(0,4)],n=rnd(1,year<=4?20:100)*4;q='What is '+p+'% of '+n+'?';answer=n*p/100;break;}
+ case 'word-problems': if(year!==6)throw new Error('Word problems are only available in Year 6.');({q,answer}=makeWordProblem());break;
  default: {a=rnd(1,max);q='What is the value of the '+(year<=2?'ones':'tens')+' digit in '+(year<=2?a:rnd(10,max)*10+a%10)+'?';const num=Number(q.match(/in (\d+)/)[1]);answer=year<=2?num%10:Math.floor(num/10)%10;break;}
  }
  return {q:String(q),answer:String(answer)};
@@ -78,6 +100,7 @@ function spokenQuestion(){
    if(q.includes('metres are'))return n(0)+' ኪሎ ሜትር ስንት ሜትር ነው?';
    return q;
   case 'percentages':return n(0)+' በመቶ ከ '+n(1)+' ስንት ነው?';
+  case 'word-problems':return q;
   default:return 'የ '+n(0)+' ቁጥር የ '+(year<=2?'አንድ':'አስር')+' ቦታ አሃዝ ስንት ነው?';
  }
 }

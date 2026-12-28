@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff3c4">
+<title>Have Fun! | Math Games Master</title>
+<style>
+:root{--ink:#24415c;--pink:#ff8fab;--yellow:#ffd166;--blue:#79c8f0;--green:#8ed8b5;--purple:#b9a0ef}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(135deg,#fff4cb,#ffe3ee 48%,#dff5ff);overflow-x:hidden}
+header{text-align:center;padding:24px 16px 12px}h1{font-size:clamp(2rem,5vw,3.3rem);margin:8px 0;color:#6550a4}header p{font-size:1.08rem;margin:6px}
+main{max-width:1000px;margin:auto;padding:12px 18px 44px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+a.back,.sound{border:0;border-radius:18px;padding:11px 16px;background:#fff;color:var(--ink);font:inherit;font-weight:700;text-decoration:none;box-shadow:0 4px 12px #4c63801c;cursor:pointer}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin:22px 0}
+.game-card{border:4px solid #fff;border-radius:26px;padding:22px;text-align:center;background:#ffffffd9;box-shadow:0 10px 25px #526b8620}
+.game-card .big{font-size:3.7rem}.game-card h2{margin:8px}.game-card p{line-height:1.5;color:#567086}
+button.primary{border:0;border-radius:18px;padding:13px 20px;background:#6550a4;color:white;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 5px 0 #49377f}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:4px solid #ff9f1c;outline-offset:3px}
+.panel{display:none;margin:20px 0;padding:clamp(16px,3vw,28px);border:4px solid white;border-radius:28px;background:#ffffffed;box-shadow:0 12px 30px #526b8620}
+.panel.active{display:block}.panel h2{text-align:center;margin:4px 0 8px}.intro{text-align:center;color:#567086}
+.status{text-align:center;font-size:1.15rem;font-weight:800;margin:12px}
+.playfield{height:360px;max-width:760px;margin:16px auto;position:relative;overflow:hidden;border-radius:22px;border:3px dashed #b5d8ed;background:linear-gradient(#dff5ff,#fff8d9);touch-action:pan-y;user-select:none}
+.star{position:absolute;top:10px;left:50%;font-size:42px;filter:drop-shadow(0 3px 2px #b68b35);will-change:transform}
+.basket{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:54px;line-height:1.2;will-change:left}
+.hint{text-align:center;color:#526b80}.controls{text-align:center;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.shape-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:720px;margin:20px auto}
+.shape-bank,.targets{display:grid;grid-template-columns:repeat(2,minmax(90px,1fr));gap:12px;align-content:start}
+.shape-piece,.target{min-height:104px;border:3px dashed #c7d8e8;border-radius:18px;background:#f8fbff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;font-weight:700;cursor:pointer}
+.shape-piece{border-style:solid;background:#fff}.shape-piece .symbol,.target .symbol{font-size:2.5rem;line-height:1}
+.shape-piece.selected{outline:4px solid #ffb703;background:#fff4c9}.target.done{border-style:solid;border-color:#7bc8a4;background:#e7fff1}
+.target .symbol{color:#b8c8d6}.target.done .symbol{color:inherit}
+.celebrate{text-align:center;font-size:1.2rem;font-weight:800;color:#4b9870;min-height:30px}
+@media(max-width:560px){.shape-layout{grid-template-columns:1fr}.playfield{height:310px}.shape-bank,.targets{grid-template-columns:repeat(3,minmax(0,1fr))}.shape-piece,.target{min-height:92px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="topbar" style="max-width:1000px;margin:auto"><a class="back" href="index.html">← Maths Home</a><button class="sound" id="soundBtn" type="button" aria-pressed="false">♫ Sound: Off</button></div><h1>🎨 Have Fun! 🎮</h1><p>Take a little play break. Explore, move and have fun!</p></header>
+<main>
+<div class="games" id="gameMenu">
+<section class="game-card"><div class="big">⭐</div><h2>Catch the Stars</h2><p>Move your basket to catch the falling stars. Collect 10 stars at your own pace!</p><button class="primary" type="button" data-open="catchPanel">Play Catch the Stars</button></section>
+<section class="game-card"><div class="big">🔷</div><h2>Shape Puzzle</h2><p>Match each colorful shape to its outline. Choose a shape, then choose its matching space.</p><button class="primary" type="button" data-open="shapePanel">Play Shape Puzzle</button></section>
+</div>
+<section class="panel" id="catchPanel" aria-labelledby="catchTitle">
+<h2 id="catchTitle">⭐ Catch the Stars</h2><p class="intro">Move your basket left and right. Use your mouse, touch the play area, or use the arrow keys.</p>
+<div class="status" id="catchScore" aria-live="polite">Stars caught: 0 / 10</div>
+<div class="playfield" id="playfield" tabindex="0" aria-label="Star catching play area. Move pointer or use arrow keys.">
+<div class="star" id="star" aria-hidden="true">⭐</div><div class="basket" id="basket" aria-hidden="true">🧺</div>
+</div>
+<p class="hint" id="catchMessage" aria-live="polite">Ready when you are!</p>
+<div class="controls"><button class="primary" id="startCatch" type="button">Start playing</button><button class="sound" data-menu type="button">Choose another game</button></div>
+</section>
+<section class="panel" id="shapePanel" aria-labelledby="shapeTitle">
+<h2 id="shapeTitle">🔷 Shape Puzzle</h2><p class="intro">Tap or click a shape, then tap its matching outline. You can also drag shapes on a computer.</p>
+<div class="status" id="shapeScore" aria-live="polite">Shapes matched: 0 / 6</div>
+<div class="shape-layout"><div><h3 style="text-align:center">Colorful shapes</h3><div class="shape-bank" id="shapeBank"></div></div><div><h3 style="text-align:center">Find the matching outline</h3><div class="targets" id="targets"></div></div></div>
+<div class="celebrate" id="shapeMessage" aria-live="polite"></div>
+<div class="controls"><button class="primary" id="resetShapes" type="button">Play again</button><button class="sound" data-menu type="button">Choose another game</button></div>
+</section>
+</main>
+<script>
+const soundBtn=document.getElementById('soundBtn');
+let soundOn=false,audioCtx=null,musicTimer=null,noteIndex=0;
+function tone(freq,duration=.16,volume=.035){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(volume,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration)}catch(e){}}
+function startMusic(){if(musicTimer)return;const notes=[523.25,659.25,783.99,659.25,587.33,698.46,783.99,698.46];musicTimer=setInterval(()=>{tone(notes[noteIndex++%notes.length],.32,.012)},430)}
+function stopMusic(){clearInterval(musicTimer);musicTimer=null}
+soundBtn.addEventListener('click',()=>{soundOn=!soundOn;soundBtn.textContent='♫ Sound: '+(soundOn?'On':'Off');soundBtn.setAttribute('aria-pressed',String(soundOn));if(soundOn){startMusic();tone(659,.18)}else stopMusic()});
+const panels=[...document.querySelectorAll('.panel')];
+function showPanel(id){panels.forEach(p=>p.classList.toggle('active',p.id===id));document.getElementById('gameMenu').style.display='none';if(id==='shapePanel')resetShapes();if(id==='catchPanel')resetCatch()}
+function showMenu(){panels.forEach(p=>p.classList.remove('active'));document.getElementById('gameMenu').style.display='grid';stopCatch()}
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>showPanel(b.dataset.open)));
+document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',showMenu));
+// Catch the Stars
+const field=document.getElementById('playfield'),star=document.getElementById('star'),basket=document.getElementById('basket'),catchScore=document.getElementById('catchScore'),catchMessage=document.getElementById('catchMessage');
+let caught=0,basketX=50,starX=50,starY=8,falling=false,frameId=null,lastTime=0;
+function placeBasket(){basket.style.left=basketX+'%'}
+function resetCatch(){stopCatch();caught=0;basketX=50;starX=20+Math.random()*60;starY=5;falling=false;placeBasket();star.style.transform='translate('+((starX-50)*field.clientWidth/100)+'px,0)';catchScore.textContent='Stars caught: 0 / 10';catchMessage.textContent='Ready when you are!';document.getElementById('startCatch').textContent='Start playing'}
+function stopCatch(){falling=false;if(frameId)cancelAnimationFrame(frameId);frameId=null}
+function moveBasket(clientX){const r=field.getBoundingClientRect();basketX=Math.max(7,Math.min(93,(clientX-r.left)/r.width*100));placeBasket()}
+field.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)moveBasket(e.clientX)});
+field.addEventListener('pointerdown',e=>{moveBasket(e.clientX);field.focus()});
+document.addEventListener('keydown',e=>{if(!document.getElementById('catchPanel').classList.contains('active')||!falling)return;if(e.key==='ArrowLeft'){basketX=Math.max(7,basketX-5);placeBasket();e.preventDefault()}if(e.key==='ArrowRight'){basketX=Math.min(93,basketX+5);placeBasket();e.preventDefault()}});
+function drawStar(){star.style.left=starX+'%';star.style.top=starY+'%';star.style.transform='translateX(-50%)'}
+function loop(t){if(!falling)return;const dt=Math.min((t-lastTime)/1000||0,.04);lastTime=t;starY+=17*dt;if(starY>82){if(Math.abs(starX-basketX)<13){caught++;catchScore.textContent='Stars caught: '+caught+' / 10';tone(880,.14);if(caught>=10){stopCatch();catchMessage.textContent='🌟 Amazing! You caught all 10 stars!';document.getElementById('startCatch').textContent='Play again';return}}starY=5+Math.random()*8;starX=8+Math.random()*84}drawStar();frameId=requestAnimationFrame(loop)}
+function startCatch(){if(falling){stopCatch();catchMessage.textContent='Take a break whenever you like.';document.getElementById('startCatch').textContent='Continue';return}if(caught>=10)resetCatch();falling=true;lastTime=0;catchMessage.textContent='You are doing great. Keep catching!';document.getElementById('startCatch').textContent='Pause';frameId=requestAnimationFrame(loop)}
+document.getElementById('startCatch').addEventListener('click',startCatch);
+// Shape Puzzle
+const shapes=[{id:'circle',name:'Circle',glyph:'●',color:'#ff7595'},{id:'square',name:'Square',glyph:'■',color:'#6eb9f2'},{id:'triangle',name:'Triangle',glyph:'▲',color:'#ffbd4a'},{id:'diamond',name:'Diamond',glyph:'◆',color:'#9b83e8'},{id:'star',name:'Star',glyph:'★',color:'#62c69b'},{id:'heart',name:'Heart',glyph:'♥',color:'#f27aaf'}];
+let selected=null,matched=new Set();
+function resetShapes(){selected=null;matched=new Set();document.getElementById('shapeScore').textContent='Shapes matched: 0 / 6';document.getElementById('shapeMessage').textContent='';const bank=document.getElementById('shapeBank'),targets=document.getElementById('targets');bank.innerHTML='';targets.innerHTML='';const shuffled=[...shapes].sort(()=>Math.random()-.5);shuffled.forEach(s=>{const b=document.createElement('button');b.type='button';b.className='shape-piece';b.draggable=true;b.dataset.shape=s.id;b.innerHTML='<span class="symbol" style="color:'+s.color+'">'+s.glyph+'</span><span>'+s.name+'</span>';b.addEventListener('click',()=>selectShape(s.id,b));b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',s.id);selectShape(s.id,b)});bank.appendChild(b)});[...shapes].sort(()=>Math.random()-.5).forEach(s=>{const target=document.createElement('button');target.type='button';target.className='target';target.dataset.shape=s.id;target.innerHTML='<span class="symbol">'+s.glyph+'</span><span>'+s.name+' outline</span>';target.addEventListener('click',()=>tryMatch(s.id,target));target.addEventListener('dragover',e=>e.preventDefault());target.addEventListener('drop',e=>{e.preventDefault();tryMatch(e.dataTransfer.getData('text/plain'),target)});targets.appendChild(target)})}
+function selectShape(id,button){if(matched.has(id))return;selected=id;document.querySelectorAll('.shape-piece').forEach(b=>b.classList.toggle('selected',b===button));tone(520,.1)}
+function tryMatch(id,target){if(!id||matched.has(target.dataset.shape))return;if(id===target.dataset.shape){matched.add(id);target.classList.add('done');target.querySelector('.symbol').style.color=shapes.find(s=>s.id===id).color;const piece=document.querySelector('.shape-piece[data-shape="'+id+'"]');if(piece){piece.disabled=true;piece.style.opacity='.35';piece.classList.remove('selected')}selected=null;document.getElementById('shapeScore').textContent='Shapes matched: '+matched.size+' / 6';document.getElementById('shapeMessage').textContent=matched.size===6?'🎉 Fantastic! You matched every shape!':'Great match! Keep going!';tone(740,.2)}else{document.getElementById('shapeMessage').textContent='Good try! Look carefully at the shape and try again.';tone(260,.12)}}
+document.getElementById('resetShapes').addEventListener('click',resetShapes);
+window.addEventListener('pagehide',stopMusic);
+</script>
+</body>
+</html>

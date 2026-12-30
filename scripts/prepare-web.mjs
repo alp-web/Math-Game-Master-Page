@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const root = process.cwd();
 const output = join(root, 'www');
-const allowed = /\\.(html|svg|css|js|png|jpe?g|webp|gif|mp3|ogg|wav|woff2?)$/i;
+const allowed = /\.(html|svg|css|js|png|jpe?g|webp|gif|mp3|ogg|wav|woff2?)$/i;
 
 await mkdir(output, { recursive: true });
 const entries = await readdir(root, { withFileTypes: true });

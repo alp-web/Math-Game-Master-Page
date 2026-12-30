@@ -1,0 +1,6 @@
+{
+  "appId": "com.mathgamesmaster.app",
+  "appName": "Math Games Master",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
